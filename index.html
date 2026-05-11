@@ -7,7 +7,7 @@
     
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <!-- Chart.js -->
+    <!-- Chart.js (opsional, tidak digunakan langsung tapi tetap disertakan) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
@@ -323,176 +323,179 @@
                 gap: 10px;
             }
         }
+
+        /* Login Overlay */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .login-box {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            width: 350px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9);}
+            to { opacity: 1; transform: scale(1);}
+        }
+        .login-box h2 {
+            margin-bottom: 20px;
+            color: #1a73e8;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .login-box button {
+            width: 100%;
+            padding: 12px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .login-box button:hover {
+            background: #0d47a1;
+        }
+        .error-msg {
+            color: #f44336;
+            margin-top: 12px;
+            font-size: 13px;
+        }
     </style>
 </head>
 <body>
 
-<div class="header">
-    <div class="logo">
-        <h1>🗑️ TRASH-NET</h1>
-        <p>Smart Trash Monitoring Network | Universitas Muhammadiyah Lamongan</p>
-    </div>
-    <div class="status-badge" id="systemStatus">
-        🟢 System Online
+<!-- Login Overlay -->
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-box">
+        <h2>🔐 TRASH-NET LOGIN</h2>
+        <input type="text" id="loginUsername" placeholder="Username" autocomplete="off">
+        <input type="password" id="loginPassword" placeholder="Password">
+        <button onclick="doLogin()">Masuk Dashboard</button>
+        <div id="loginErrorMsg" class="error-msg"></div>
     </div>
 </div>
 
-<div class="container">
-    <!-- Statistics -->
-    <div class="stats-grid">
-        <div class="stat-card total">
-            <h3>Total Tempat Sampah</h3>
-            <div class="value" id="totalBins">0</div>
+<!-- Dashboard Utama -->
+<div id="mainDashboard" style="display: none;">
+    <div class="header">
+        <div class="logo">
+            <h1>🗑️ TRASH-NET</h1>
+            <p>Smart Trash Monitoring Network | Universitas Muhammadiyah Lamongan</p>
         </div>
-        <div class="stat-card normal">
-            <h3>Normal (0-69%)</h3>
-            <div class="value" id="normalCount">0</div>
-        </div>
-        <div class="stat-card warning">
-            <h3>Hampir Penuh (70-84%)</h3>
-            <div class="value" id="warningCount">0</div>
-        </div>
-        <div class="stat-card full">
-            <h3>Penuh (≥85%)</h3>
-            <div class="value" id="fullCount">0</div>
-        </div>
-        <div class="stat-card online">
-            <h3>Online / Total</h3>
-            <div class="value" id="onlineCount">0/0</div>
-        </div>
+        <div class="status-badge" id="systemStatus">🟢 System Online</div>
     </div>
 
-    <!-- Main Content -->
-    <div class="content">
-        <div class="map-box">
-            <h3>📍 Peta Lokasi Tempat Sampah</h3>
-            <div id="map"></div>
+    <div class="container">
+        <!-- Statistik -->
+        <div class="stats-grid">
+            <div class="stat-card total"><h3>Total Tempat Sampah</h3><div class="value" id="totalBins">0</div></div>
+            <div class="stat-card normal"><h3>Normal (0-69%)</h3><div class="value" id="normalCount">0</div></div>
+            <div class="stat-card warning"><h3>Hampir Penuh (70-84%)</h3><div class="value" id="warningCount">0</div></div>
+            <div class="stat-card full"><h3>Penuh (≥85%)</h3><div class="value" id="fullCount">0</div></div>
+            <div class="stat-card online"><h3>Online / Total</h3><div class="value" id="onlineCount">0/0</div></div>
         </div>
-        
-        <div class="alerts-box">
-            <h3>🔔 Notifikasi & Peringatan
-                <button class="refresh-btn" onclick="clearAlerts()">Clear All</button>
-            </h3>
-            <div id="alertsList" style="max-height: 380px; overflow-y: auto;">
-                <div style="color: #999; text-align: center; padding: 20px;">Menunggu data dari sensor...</div>
+
+        <!-- Peta & Notifikasi -->
+        <div class="content">
+            <div class="map-box"><h3>📍 Peta Lokasi Tempat Sampah</h3><div id="map"></div></div>
+            <div class="alerts-box">
+                <h3>🔔 Notifikasi & Peringatan <button class="refresh-btn" onclick="clearAlerts()">Clear All</button></h3>
+                <div id="alertsList" style="max-height: 380px; overflow-y: auto;">
+                    <div style="color: #999; text-align: center; padding: 20px;">Menunggu data dari sensor...</div>
+                </div>
             </div>
         </div>
+
+        <!-- Daftar Tempat Sampah -->
+        <div class="data-box">
+            <h3>📊 Status Tempat Sampah
+                <button class="refresh-btn" onclick="refreshData()">🔄 Refresh Data</button>
+                <button class="refresh-btn" onclick="sendCommandToAll('STATUS')">📡 Request All Status</button>
+            </h3>
+            <div id="binsGrid" class="bins-grid"></div>
+            <table id="trashTable">
+                <thead><tr><th>ID</th><th>Lokasi</th><th>Kapasitas</th><th>Status</th><th>Baterai</th><th>WiFi</th><th>Koordinat</th><th>Last Update</th></tr></thead>
+                <tbody id="tableBody"><tr><td colspan="8" style="text-align:center">Memuat data...</td></tr></tbody>
+            </table>
+        </div>
     </div>
 
-    <!-- Bins Grid -->
-    <div class="data-box">
-        <h3>📊 Status Tempat Sampah
-            <button class="refresh-btn" onclick="refreshData()">🔄 Refresh Data</button>
-            <button class="refresh-btn" onclick="sendCommandToAll('STATUS')">📡 Request All Status</button>
-        </h3>
-        <div id="binsGrid" class="bins-grid"></div>
-        
-        <!-- Detail Table -->
-        <table id="trashTable" style="margin-top: 15px;">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Lokasi</th>
-                    <th>Kapasitas</th>
-                    <th>Status</th>
-                    <th>Baterai</th>
-                    <th>WiFi</th>
-                    <th>Koordinat</th>
-                    <th>Last Update</th>
-                </tr>
-            </thead>
-            <tbody id="tableBody">
-                <tr><td colspan="8" style="text-align:center">Memuat data...</td><th
-            </tbody>
-        </table>
-    </div>
+    <div id="connStatus" class="conn-status conn-disconnected">📡 MQTT: Terputus</div>
+    <div class="footer">© 2026 TRASH-NET | Smart Trash Monitoring Network | Yuni F. M. - Teknik Komputer - Universitas Muhammadiyah Lamongan</div>
 </div>
 
-<div id="connStatus" class="conn-status conn-disconnected">📡 MQTT: Terputus</div>
-
-<div class="footer">
-    © 2026 TRASH-NET | Smart Trash Monitoring Network | Teknik Komputer Universitas Muhammadiyah Lamongan
-</div>
-
-<!-- Scripts -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
 
 <script>
-    // ==================== KONFIGURASI ====================
-    const brokerUrl = "wss://broker.emqx.io:8084/mqtt";
+    // ==================== KONFIGURASI LOGIN ====================
+    const VALID_USERNAME = "petugas";
+    const VALID_PASSWORD = "trash123";
+
+    function doLogin() {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value.trim();
+        const errorDiv = document.getElementById('loginErrorMsg');
+        if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('mainDashboard').style.display = 'block';
+            initDashboard();
+        } else {
+            errorDiv.innerText = "❌ Username atau password salah!";
+        }
+    }
+
+    // ==================== KONFIGURASI MQTT (WebSocket) ====================
+    // Menggunakan port 8083 untuk WebSocket non-SSL (agar kompatibel dengan broker.emqx.io)
+    const brokerUrl = "ws://broker.emqx.io:8083/mqtt";
     const clientId = "trashnet_dashboard_" + Math.random().toString(36).substr(2, 8);
     
     let mqttClient;
     let map;
     let markers = {};
     let alerts = [];
-    let lastDataTime = {};
     
-    // Data semua bin (akan diupdate dari MQTT)
-    let binsData = {
-        1: { id: 1, name: "Gedung A", building: "A", percentage: 0, status: "OFFLINE", color: "ABU", 
-            lat: -7.12345, lng: 112.34567, battery: 0, wifi: "-", lastUpdate: null, online: false },
-        2: { id: 2, name: "Gedung B", building: "B", percentage: 0, status: "OFFLINE", color: "ABU",
-            lat: -7.12390, lng: 112.34612, battery: 0, wifi: "-", lastUpdate: null, online: false },
-    };
+    // Data tempat sampah (akan terisi dinamis)
+    let binsData = {};   // kosong, nanti diisi saat MQTT masuk
     
-    // Inisialisasi peta
+    // ==================== INISIALISASI ====================
+    function initDashboard() {
+        initMap();
+        updateDashboard();
+        connectMQTT();
+    }
+    
     function initMap() {
         map = L.map('map').setView([-7.1235, 112.3455], 17);
-        
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        L.tileLayer('https://{s}.basemaps.cartodns.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors',
             subdomains: 'abcd',
             maxZoom: 19
         }).addTo(map);
-        
-        updateMapMarkers();
     }
     
-    function updateMapMarkers() {
-        for (let id in binsData) {
-            const data = binsData[id];
-            if (markers[id]) map.removeLayer(markers[id]);
-            
-            let color;
-            if (!data.online) color = '#999';
-            else if (data.status === 'PENUH') color = '#f44336';
-            else if (data.status === 'HAMPER PENUH') color = '#ff9800';
-            else color = '#4caf50';
-            
-            const iconHtml = `
-                <div style="background: ${color}; width: 40px; height: 40px; border-radius: 50%; 
-                            display: flex; align-items: center; justify-content: center; 
-                            border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-                            cursor: pointer;">
-                    <span style="color: white; font-size: 12px; font-weight: bold;">${data.percentage}%</span>
-                </div>
-            `;
-            
-            const customIcon = L.divIcon({
-                html: iconHtml,
-                className: 'trash-marker',
-                iconSize: [40, 40],
-                popupAnchor: [0, -20]
-            });
-            
-            const statusText = data.online ? (data.status === 'PENUH' ? '🔴 PENUH' : (data.status === 'HAMPER PENUH' ? '🟠 HAMPIR PENUH' : '🟢 NORMAL')) : '⚫ OFFLINE';
-            
-            markers[id] = L.marker([data.lat, data.lng], { icon: customIcon })
-                .addTo(map)
-                .bindPopup(`
-                    <b>🗑️ ${data.name}</b><br>
-                    📊 ${data.percentage}% - ${statusText}<br>
-                    🔋 Baterai: ${data.battery}%<br>
-                    📶 WiFi: ${data.wifi}<br>
-                    ${data.online ? '✅ Online' : '❌ Offline'}<br>
-                    <small>Last update: ${data.lastUpdate || '-'}</small>
-                `);
-        }
-    }
-    
-    // Update dashboard
+    // Update semua tampilan
     function updateDashboard() {
         updateStats();
         updateBinsGrid();
@@ -501,6 +504,7 @@
         checkOfflineBins();
     }
     
+    // Statistik
     function updateStats() {
         let total = 0, normal = 0, warning = 0, full = 0, online = 0;
         for (let id in binsData) {
@@ -517,105 +521,116 @@
         document.getElementById('onlineCount').innerHTML = `${online}/${total}`;
     }
     
+    // Grid kartu
     function updateBinsGrid() {
         const grid = document.getElementById('binsGrid');
         grid.innerHTML = '';
-        
         for (let id in binsData) {
             const b = binsData[id];
             const statusClass = !b.online ? 'offline' : (b.status === 'PENUH' ? 'full' : (b.status === 'HAMPER PENUH' ? 'warning' : 'normal'));
             const fillClass = !b.online ? 'offline' : (b.status === 'PENUH' ? 'full' : (b.status === 'HAMPER PENUH' ? 'warning' : 'normal'));
             const statusText = !b.online ? '⚫ OFFLINE' : (b.status === 'PENUH' ? '🔴 PENUH' : (b.status === 'HAMPER PENUH' ? '🟠 HAMPIR PENUH' : '🟢 NORMAL'));
-            
+            const displayPercentage = b.online ? (b.percentage >= 0 ? b.percentage + '%' : '--%') : '--%';
+            const barPercent = (b.online && b.percentage >= 0) ? b.percentage : 0;
             grid.innerHTML += `
                 <div class="bin-card ${statusClass}" onclick="centerMap(${b.lat}, ${b.lng})">
-                    <div class="bin-name">
-                        🗑️ ${b.name}
-                        <span style="font-size:10px;">ID:${b.id}</span>
-                    </div>
-                    <div class="bin-percentage">${b.online ? b.percentage + '%' : '--%'}</div>
-                    <div class="progress-bar">
-                        <div class="progress-fill ${fillClass}" style="width: ${b.online ? b.percentage : 0}%"></div>
-                    </div>
+                    <div class="bin-name">🗑️ ${b.name}<span style="font-size:10px;">ID:${b.id}</span></div>
+                    <div class="bin-percentage">${displayPercentage}</div>
+                    <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width: ${barPercent}%"></div></div>
                     <div><span class="bin-status ${statusClass}">${statusText}</span></div>
                     <div class="bin-info">
-                        <span>🔋 ${b.online ? b.battery + '%' : '--'}</span>
+                        <span>🔋 ${b.online ? (b.battery ? b.battery+'%' : '--') : '--'}</span>
                         <span>📶 ${b.wifi || '--'}</span>
-                        <span>🕐 ${b.lastUpdate || '--'}</span>
+                        <span>🕐 ${b.lastUpdateStr || '--'}</span>
                     </div>
                 </div>
             `;
         }
+        if (Object.keys(binsData).length === 0) grid.innerHTML = '<div style="text-align:center; padding:20px;">Belum ada data dari sensor. Tunggu MQTT...</div>';
     }
     
     function updateTable() {
         const tbody = document.getElementById('tableBody');
         tbody.innerHTML = '';
-        
         for (let id in binsData) {
             const b = binsData[id];
             const statusText = !b.online ? '⚫ OFFLINE' : (b.status === 'PENUH' ? '🔴 Penuh' : (b.status === 'HAMPER PENUH' ? '🟠 Hampir Penuh' : '🟢 Normal'));
             const statusClass = !b.online ? 'offline' : (b.status === 'PENUH' ? 'full' : (b.status === 'HAMPER PENUH' ? 'warning' : 'normal'));
-            
+            const percentDisplay = (b.online && b.percentage >= 0) ? b.percentage + '%' : '--';
+            const barColor = (!b.online) ? '#ccc' : (b.status === 'PENUH' ? '#f44336' : (b.status === 'HAMPER PENUH' ? '#ff9800' : '#4caf50'));
+            const barWidth = (b.online && b.percentage >=0) ? b.percentage : 0;
+            const batteryVal = b.online ? (b.battery ? b.battery : 0) : 0;
+            const batteryColor = (batteryVal > 50) ? '#4caf50' : (batteryVal > 20 ? '#ff9800' : '#f44336');
             tbody.innerHTML += `
                 <tr style="opacity: ${b.online ? 1 : 0.5}">
                     <td>${b.id}</td>
-                    <td><b>${b.name}</b><br><small>${b.building}</small></td>
-                    <td>
-                        <div style="background:#e0e0e0; border-radius:10px; width:80px; margin:0 auto;">
-                            <div style="background:${b.status === 'PENUH' ? '#f44336' : (b.status === 'HAMPER PENUH' ? '#ff9800' : '#4caf50')}; 
-                                        width:${b.online ? b.percentage : 0}%; height:8px; border-radius:10px;"></div>
-                        </div>
-                        ${b.online ? b.percentage + '%' : '--'}
-                    </td>
+                    <td><b>${b.name}</b><br><small>${b.building || '-'}</small></td>
+                    <td><div style="background:#e0e0e0; border-radius:10px; width:80px; margin:0 auto;"><div style="background:${barColor}; width:${barWidth}%; height:8px; border-radius:10px;"></div></div>${percentDisplay}</td>
                     <td><span class="bin-status ${statusClass}" style="font-size:10px;">${statusText}</span></td>
-                    <td>
-                        <div style="background:#e0e0e0; border-radius:10px; width:60px; margin:0 auto;">
-                            <div style="background:${b.battery > 50 ? '#4caf50' : (b.battery > 20 ? '#ff9800' : '#f44336')}; 
-                                        width:${b.online ? b.battery : 0}%; height:6px; border-radius:10px;"></div>
-                        </div>
-                        ${b.online ? b.battery + '%' : '--'}
-                    </td>
+                    <td><div style="background:#e0e0e0; border-radius:10px; width:60px; margin:0 auto;"><div style="background:${batteryColor}; width:${batteryVal}%; height:6px; border-radius:10px;"></div></div>${b.online ? batteryVal+'%' : '--'}</td>
                     <td><small>${b.wifi || '--'}</small></td>
                     <td><small>${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}</small></td>
-                    <td><small>${b.lastUpdate || '--'}</small></td>
+                    <td><small>${b.lastUpdateStr || '--'}</small></td>
                 </tr>
             `;
         }
+        if (Object.keys(binsData).length === 0) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center">Menunggu data dari sensor...</td></tr>';
     }
     
+    // Update marker peta
+    function updateMapMarkers() {
+        for (let id in markers) {
+            if (markers[id]) map.removeLayer(markers[id]);
+        }
+        markers = {};
+        for (let id in binsData) {
+            const data = binsData[id];
+            if (!data.lat || !data.lng) continue;
+            let color;
+            if (!data.online) color = '#999';
+            else if (data.status === 'PENUH') color = '#f44336';
+            else if (data.status === 'HAMPER PENUH') color = '#ff9800';
+            else color = '#4caf50';
+            const iconHtml = `<div style="background: ${color}; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"><span style="color: white; font-size: 12px; font-weight: bold;">${data.percentage >=0 ? data.percentage : '?'}%</span></div>`;
+            const customIcon = L.divIcon({ html: iconHtml, className: 'trash-marker', iconSize: [40, 40], popupAnchor: [0, -20] });
+            const statusText = data.online ? (data.status === 'PENUH' ? '🔴 PENUH' : (data.status === 'HAMPER PENUH' ? '🟠 HAMPIR PENUH' : '🟢 NORMAL')) : '⚫ OFFLINE';
+            markers[id] = L.marker([data.lat, data.lng], { icon: customIcon }).addTo(map).bindPopup(`
+                <b>🗑️ ${data.name}</b><br>
+                📊 ${data.percentage}% - ${statusText}<br>
+                🔋 Baterai: ${data.battery ? data.battery+'%' : '--'}<br>
+                📶 WiFi: ${data.wifi || '--'}<br>
+                ${data.online ? '✅ Online' : '❌ Offline'}<br>
+                <small>Last update: ${data.lastUpdateStr || '-'}</small>
+            `);
+        }
+    }
+    
+    // Cek offline berdasarkan timestamp (2 menit)
     function checkOfflineBins() {
         const now = Date.now();
         for (let id in binsData) {
-            if (binsData[id].lastUpdate) {
-                const lastUpdateTime = new Date(binsData[id].lastUpdate).getTime();
-                const wasOnline = binsData[id].online;
-                const isOnline = (now - lastUpdateTime) < 120000; // 2 menit timeout
-                
-                if (wasOnline && !isOnline) {
-                    addAlert(id, `⚠️ ${binsData[id].name} OFFLINE! Tidak ada data selama 2 menit.`, 'warning');
-                    binsData[id].online = false;
-                    binsData[id].status = "OFFLINE";
-                } else if (!wasOnline && isOnline) {
-                    addAlert(id, `✅ ${binsData[id].name} ONLINE kembali!`, 'info');
-                    binsData[id].online = true;
-                } else {
-                    binsData[id].online = isOnline;
+            const bin = binsData[id];
+            if (bin.lastUpdateTime) {
+                const isOnline = (now - bin.lastUpdateTime) < 120000;
+                if (bin.online !== isOnline) {
+                    if (!isOnline) addAlert(id, `⚠️ ${bin.name} OFFLINE! Tidak ada data selama 2 menit.`, 'warning');
+                    else addAlert(id, `✅ ${bin.name} ONLINE kembali!`, 'info');
+                    bin.online = isOnline;
+                }
+            } else {
+                if (bin.online) {
+                    bin.online = false;
+                    addAlert(id, `⚠️ ${bin.name} OFFLINE (belum pernah terima data)`, 'warning');
                 }
             }
         }
         updateDashboard();
     }
     
+    // Notifikasi
     function addAlert(binId, message, type) {
         const bin = binsData[binId];
-        alerts.unshift({
-            binId: binId,
-            binName: bin ? bin.name : `Bin #${binId}`,
-            message: message,
-            type: type,
-            time: new Date().toLocaleTimeString()
-        });
+        alerts.unshift({ binId, binName: bin ? bin.name : `Bin #${binId}`, message, type, time: new Date().toLocaleTimeString() });
         if (alerts.length > 50) alerts.pop();
         updateAlertsList();
     }
@@ -626,159 +641,130 @@
             container.innerHTML = '<div style="color: #999; text-align: center; padding: 20px;">✅ Tidak ada notifikasi baru</div>';
             return;
         }
-        
         container.innerHTML = '';
         alerts.slice(0, 30).forEach(alert => {
-            container.innerHTML += `
-                <div class="alert-item ${alert.type}">
-                    <strong>🗑️ ${alert.binName}</strong><br>
-                    ${alert.message}<br>
-                    <span class="alert-time">${alert.time}</span>
-                </div>
-            `;
+            container.innerHTML += `<div class="alert-item ${alert.type}"><strong>🗑️ ${alert.binName}</strong><br>${alert.message}<br><span class="alert-time">${alert.time}</span></div>`;
         });
     }
     
-    function clearAlerts() {
-        alerts = [];
-        updateAlertsList();
-    }
-    
-    function centerMap(lat, lng) {
-        map.setView([lat, lng], 19);
-    }
-    
-    function refreshData() {
-        updateDashboard();
-    }
+    function clearAlerts() { alerts = []; updateAlertsList(); }
+    function centerMap(lat, lng) { if(map) map.setView([lat, lng], 19); }
+    function refreshData() { updateDashboard(); }
     
     function sendCommandToAll(command) {
         for (let id in binsData) {
             if (mqttClient && mqttClient.isConnected()) {
-                const topic = `trashnet/bin/${id}/command`;
-                mqttClient.send(topic, command, 0, false);
-                console.log(`📡 Command "${command}" sent to Bin #${id}`);
+                mqttClient.send(`trashnet/bin/${id}/command`, command, 0, false);
             }
         }
-        addAlert(0, `📡 Command "${command}" sent to all bins`, 'info');
+        addAlert(0, `📡 Command "${command}" dikirim ke semua bin`, 'info');
     }
     
-    // Proses data MQTT
+    // Proses data MQTT dari ESP32 (topic: trashnet/bin/+/data)
     function processMQTTData(topic, message) {
         try {
             const data = JSON.parse(message);
-            const binId = data.id;
+            let binId = data.id;
+            if (!binId) return;
             
-            if (binsData[binId]) {
-                const oldStatus = binsData[binId].status;
-                const oldPercentage = binsData[binId].percentage;
-                
-                binsData[binId] = {
-                    ...binsData[binId],
-                    percentage: data.fill_percentage,
-                    status: data.status,
-                    color: data.color,
-                    battery: data.battery_percentage || binsData[binId].battery,
-                    wifi: data.wifi_ssid || binsData[binId].wifi,
-                    lat: data.latitude || binsData[binId].lat,
-                    lng: data.longitude || binsData[binId].lng,
-                    lastUpdate: new Date().toLocaleTimeString(),
-                    online: true
-                };
-                
-                // Cek perubahan status untuk alert
-                if (oldStatus !== data.status && data.status !== "OFFLINE") {
-                    if (data.status === 'PENUH') {
-                        addAlert(binId, `🔴 PERINGATAN! Tempat sampah PENUH (${data.fill_percentage}%) - Segera kosongkan!`, 'full');
-                    } else if (data.status === 'HAMPER PENUH' && oldStatus === 'NORMAL') {
-                        addAlert(binId, `🟠 Perhatian! Tempat sampah hampir penuh (${data.fill_percentage}%)`, 'warning');
-                    } else if (data.status === 'NORMAL' && oldStatus === 'PENUH') {
-                        addAlert(binId, `🟢 Tempat sampah telah dikosongkan (${data.fill_percentage}%)`, 'info');
-                    }
-                }
-                
-                // Cek baterai lemah
-                if (data.battery_percentage && data.battery_percentage < 20) {
-                    addAlert(binId, `🔋 PERINGATAN! Baterai lemah (${data.battery_percentage}%) - Segera ganti baterai!`, 'warning');
-                }
-                
-                updateDashboard();
-                console.log(`✅ Data Bin #${binId} (${binsData[binId].name}) diupdate: ${data.fill_percentage}% | WiFi: ${data.wifi_ssid}`);
-            } else {
-                // Bin baru terdeteksi
+            // Validasi persentase
+            let percentage = parseInt(data.fill_percentage);
+            if (isNaN(percentage) || percentage < 0) percentage = -1;
+            if (percentage > 100) percentage = 100;
+            
+            // Abaikan data tidak valid (jarak error)
+            if (percentage === -1) {
+                console.warn(`Data invalid untuk bin ${binId}, skip update`);
+                return;
+            }
+            
+            // Jika bin belum ada, buat entri baru
+            if (!binsData[binId]) {
                 binsData[binId] = {
                     id: binId,
-                    name: data.name || `Sensor ${binId}`,
-                    building: data.building || '-',
-                    percentage: data.fill_percentage,
-                    status: data.status,
-                    color: data.color,
-                    lat: data.latitude || -7.1235,
-                    lng: data.longitude || 112.3455,
-                    battery: data.battery_percentage || 100,
-                    wifi: data.wifi_ssid || '-',
-                    lastUpdate: new Date().toLocaleTimeString(),
-                    online: true
+                    name: data.name || `Bin ${binId}`,
+                    building: data.building || "-",
+                    percentage: 0,
+                    status: "NORMAL",
+                    lat: -7.1235 + (binId * 0.0002),   // koordinat default unik
+                    lng: 112.3455 + (binId * 0.0001),
+                    battery: data.battery_percentage || 85,
+                    wifi: data.wifi_ssid || "WiFi",
+                    online: true,
+                    lastUpdateTime: Date.now(),
+                    lastUpdateStr: new Date().toLocaleTimeString()
                 };
-                addAlert(binId, `🆕 Sensor baru terdeteksi: ${data.name || `Bin #${binId}`}`, 'info');
-                updateDashboard();
             }
-        } catch(e) {
-            console.log("Parse error:", e);
-        }
+            
+            const oldStatus = binsData[binId].status;
+            const oldPercentage = binsData[binId].percentage;
+            
+            // Update data
+            binsData[binId].percentage = percentage;
+            binsData[binId].status = data.status || (percentage >= 85 ? "PENUH" : (percentage >= 70 ? "HAMPER PENUH" : "NORMAL"));
+            binsData[binId].name = data.name || binsData[binId].name;
+            // Update koordinat hanya jika valid (tidak 0)
+            if (data.latitude && data.longitude && (data.latitude !== 0 || data.longitude !== 0)) {
+                binsData[binId].lat = data.latitude;
+                binsData[binId].lng = data.longitude;
+            }
+            if (data.battery_percentage) binsData[binId].battery = data.battery_percentage;
+            if (data.wifi_ssid) binsData[binId].wifi = data.wifi_ssid;
+            binsData[binId].online = true;
+            binsData[binId].lastUpdateTime = Date.now();
+            binsData[binId].lastUpdateStr = new Date().toLocaleTimeString();
+            
+            // Notifikasi perubahan status
+            if (oldStatus !== binsData[binId].status && binsData[binId].status !== "OFFLINE") {
+                if (binsData[binId].status === 'PENUH') addAlert(binId, `🔴 PERINGATAN! Tempat sampah PENUH (${percentage}%) - Segera kosongkan!`, 'full');
+                else if (binsData[binId].status === 'HAMPER PENUH' && oldStatus === 'NORMAL') addAlert(binId, `🟠 Perhatian! Tempat sampah hampir penuh (${percentage}%)`, 'warning');
+                else if (binsData[binId].status === 'NORMAL' && oldPercentage >= 85) addAlert(binId, `🟢 Tempat sampah telah dikosongkan (${percentage}%)`, 'info');
+            }
+            if (data.battery_percentage && data.battery_percentage < 20) addAlert(binId, `🔋 PERINGATAN! Baterai lemah (${data.battery_percentage}%)`, 'warning');
+            
+            updateDashboard();
+        } catch(e) { console.log("Parse error:", e); }
     }
     
-    // MQTT Connection
+    // Koneksi MQTT via WebSocket
     function connectMQTT() {
+        if (mqttClient && mqttClient.isConnected()) {
+            mqttClient.disconnect();
+        }
         mqttClient = new Paho.MQTT.Client(brokerUrl, clientId);
-        
-        mqttClient.onConnectionLost = function(responseObject) {
-            console.log("MQTT Connection Lost");
+        mqttClient.onConnectionLost = function(resp) {
             document.getElementById('connStatus').className = "conn-status conn-disconnected";
-            document.getElementById('connStatus').innerHTML = "📡 MQTT: Terputus - Mencoba reconnect...";
+            document.getElementById('connStatus').innerHTML = "📡 MQTT: Terputus - mencoba reconnect...";
             document.getElementById('systemStatus').innerHTML = "🔴 MQTT Disconnected";
             setTimeout(connectMQTT, 5000);
         };
-        
         mqttClient.onMessageArrived = function(message) {
-            console.log("📨 Message arrived:", message.destinationName);
             processMQTTData(message.destinationName, message.payloadString);
         };
-        
         mqttClient.connect({
             onSuccess: function() {
-                console.log("MQTT Connected to " + brokerUrl);
                 document.getElementById('connStatus').className = "conn-status conn-connected";
-                document.getElementById('connStatus').innerHTML = "📡 MQTT: Terhubung ke EMQX";
+                document.getElementById('connStatus').innerHTML = "📡 MQTT: Terhubung ke EMQX (WebSocket)";
                 document.getElementById('systemStatus').innerHTML = "🟢 System Online | MQTT Connected";
-                
-                // Subscribe ke semua topik data bin
                 mqttClient.subscribe("trashnet/bin/+/data");
                 mqttClient.subscribe("trashnet/bin/+/status");
-                console.log("✅ Subscribed to: trashnet/bin/+/data and trashnet/bin/+/status");
-                
                 addAlert(0, "🌐 Dashboard TRASH-NET Online! Menunggu data dari sensor...", 'info');
             },
             onFailure: function(err) {
-                console.log("MQTT Connection Failed:", err);
                 document.getElementById('connStatus').className = "conn-status conn-disconnected";
-                document.getElementById('connStatus').innerHTML = "📡 MQTT: Gagal konek - Retry in 5s";
+                document.getElementById('connStatus').innerHTML = "📡 MQTT: Gagal konek (WebSocket) - coba lagi 5s";
+                console.error("MQTT connect failed", err);
                 setTimeout(connectMQTT, 5000);
             }
         });
     }
     
-    // Inisialisasi
-    window.onload = function() {
-        initMap();
-        updateDashboard();
-        connectMQTT();
-    };
-    
+    // Expose global functions
     window.refreshData = refreshData;
     window.clearAlerts = clearAlerts;
     window.centerMap = centerMap;
     window.sendCommandToAll = sendCommandToAll;
+    window.doLogin = doLogin;
 </script>
 </body>
 </html>
